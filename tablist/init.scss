@@ -17,11 +17,17 @@
 --tablist-color-default: #d3d3d3; // Default States
 --tablist-color-interactive: #a9a9a9; // Interactive State 
 --tablist-color-selected: #6F00EF; // Selected States
+--tablist-gap: 1rem; // Space between panels (Exposed Panels)
+--tablist-peek: 12rem; // How much of each neighbouring panel shows (Exposed Panels)
 
 // Breakpoints (CSS variables are not allowed in media queries - boo!)
 
 $tablist-large: 55em; // Large Viewport
 $tablist-medium: 48.625em; // Medium Viewport
+
+// Expose Panels: Highest panel count supported by the slide positions. Raise if needed.
+
+$tablist-expose-panels-max: 12;
 
 color: var(--tablist-color-active);
 position: relative;
@@ -217,6 +223,72 @@ position: relative;
 
     }
   
+  }
+
+  // Expose Panels (Optional)
+
+  // Unselected panels receive inert instead of hidden. On larger viewports, panels sit side by side and slide as one track.
+
+  &[data-expose-panels] {
+
+    // Smaller viewports: Inert panels are not exposed. Behaves like the default TabList.
+
+    .tablist__panel[inert] {
+    display: none;
+    }
+
+    @media (min-width: $tablist-medium) {
+
+    display: grid;
+    gap: var(--tablist-gap);
+    grid-auto-columns: calc(100% - 2 * (var(--tablist-peek) + var(--tablist-gap)));
+    overflow-x: clip;
+
+      // Tabs are centered across the full width of the TabList. They sit in the first column, so the list is stretched past it first.
+
+      .tablist__list {
+      justify-content: center;
+      margin-block-end: 1rem;
+      margin-inline-end: calc(-2 * (var(--tablist-peek) + var(--tablist-gap)));
+      }
+
+      // Panels sit side by side on the second row and slide as one track.
+
+      .tablist__panel {
+      grid-row: 2;
+      translate: var(--tablist-offset, 0);
+
+        @media (prefers-reduced-motion: no-preference) {
+
+          transition: translate 600ms ease, opacity 600ms ease, scale 600ms ease;
+
+        }
+
+        // Inert panels are exposed, but must look unavailable: dimmed and slightly smaller than the selected panel.
+        // The HTML spec says inert content should also be visually obscured in some way.
+        // Learn: https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute
+
+        &[inert] {
+        display: block;
+        opacity: 0.5;
+        scale: 0.9;
+        }
+
+      }
+
+      // Slide position: The first panel sits flush left. Any other selected panel is centered, with its neighbours peeking out.
+      // In translate, 100% is the width of one panel.
+
+      @for $i from 2 through $tablist-expose-panels-max {
+
+        &:has(.tablist__panel:nth-child(#{$i} of .tablist__panel):not([inert])) {
+        --tablist-offset: calc(var(--tablist-peek) + var(--tablist-gap) - #{$i - 1} * (100% + var(--tablist-gap)));
+        }
+
+      }
+
+    }
+
   }
 
   // Tab Content
