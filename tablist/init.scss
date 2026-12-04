@@ -18,7 +18,7 @@
 --tablist-color-interactive: #a9a9a9; // Interactive State 
 --tablist-color-selected: #6F00EF; // Selected States
 --tablist-gap: 1rem; // Space between panels (Exposed Panels)
---tablist-peek: 12rem; // How much of each neighbouring panel shows (Exposed Panels)
+--tablist-peek: min(12rem, 15vw); // How much of each neighbouring panel shows (Exposed Panels). Scales down so only two panels fit on medium viewports.
 
 // Breakpoints (CSS variables are not allowed in media queries - boo!)
 
@@ -231,6 +231,10 @@ position: relative;
 
   &[data-expose-panels] {
 
+    .tablist__list {
+    margin-block-end: 1rem;
+    }
+
     // Smaller viewports: Inert panels are not exposed. Behaves like the default TabList.
 
     .tablist__panel[inert] {
@@ -242,13 +246,12 @@ position: relative;
     display: grid;
     gap: var(--tablist-gap);
     grid-auto-columns: calc(100% - 2 * (var(--tablist-peek) + var(--tablist-gap)));
-    overflow-x: clip;
+    overflow: clip;
 
       // Tabs are centered across the full width of the TabList. They sit in the first column, so the list is stretched past it first.
 
       .tablist__list {
       justify-content: center;
-      margin-block-end: 1rem;
       margin-inline-end: calc(-2 * (var(--tablist-peek) + var(--tablist-gap)));
       }
 
