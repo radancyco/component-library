@@ -4,7 +4,7 @@ components:
     desc: "Organize content into expandable and collapsible sections, allowing users to reveal or hide information as needed."
     path: "accordion"
     title: "Accordion"
-    version: "2.9.4" 
+    version: "2.9.5" 
     examples: 
 
       - name: "Default Setup"
@@ -415,7 +415,7 @@ components:
     message: disclosure-use
     path: "disclosure"
     title: "Disclosure"
-    version: "2.5.0"
+    version: "2.5.1"
     examples:
 
       - name: "Default Setup"
@@ -663,7 +663,7 @@ components:
     message: use-accordion
     guidance: a11y-tab-placement
     title: "TabList"
-    version: "2.0.3"
+    version: "2.0.4"
     examples:
 
       - name: "Default Setup"

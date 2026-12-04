@@ -31,9 +31,17 @@
 
     const panelNeedsTabindex = (panel) => !panel.querySelector(interactiveSelector);
 
+    // Get the panel ID a tab points to.
+
+    const getPanelID = (tab) => tab.getAttribute("href").replace("#", "");
+
     // Display which version is in use via console:
 
     console.log("%c{{ include.title }}%cv{{ include.version }}", "background: #2d2d2d; color: #fff; padding: 6px 10px; border-radius: 16px 0 0 16px; font-weight: 600;" , "background: #6e00ee; color: #fff; padding: 6px 10px; border-radius: 0 16px 16px 0; font-weight: 600;");
+
+    // Selection functions for each tablist, used by the hashchange listener.
+
+    const tabListSelectors = [];
 
     // Set up all Tablists on page
 
@@ -44,10 +52,12 @@
       list.setAttribute("id", `tablist-${index}`);
 
       const listContainer = list.querySelector(tabListListClass);
+      const isVertical = list.hasAttribute(tabListDataVertical);
+      const enableAnchor = list.hasAttribute(tabListDataEnableAnchor);
 
       listContainer.setAttribute("role", "tablist");
 
-      if (list.hasAttribute(tabListDataVertical)) {
+      if (isVertical) {
 
         listContainer.setAttribute("aria-orientation", "vertical");
 
@@ -55,68 +65,47 @@
 
       // Get all tabs within tablist.
 
-      const tabs = list.querySelectorAll(tabListTabClass);
+      const tabs = Array.from(listContainer.querySelectorAll(tabListTabClass));
 
       // Get all tabpanels within tablist.
 
-      const panels = list.querySelectorAll(tabListPanelClass);
+      const panels = Array.from(list.querySelectorAll(tabListPanelClass));
 
-      // Array used to hold all panel IDs.
+      // All four arrow keys move between tabs in either orientation. Intentionally more forgiving than the
+      // ARIA APG (which pairs keys with orientation), so users who reach for Up/Down out of habit aren't met with a silent page scroll.
 
-      const panelNames = [];
+      const prevKeys = ["ArrowLeft", "ArrowUp"];
+      const nextKeys = ["ArrowRight", "ArrowDown"];
 
-      // Prep each tab.
+      // Select a tab and show its panel. "url" is "push", "replace", or omitted to leave the URL alone.
 
-      tabs.forEach((tab) => {
+      const selectTab = (tab, url) => {
 
-        const tabID = tab.getAttribute("href").replace("#", "");
+        const panelID = getPanelID(tab);
 
-        // Push all panel ID's to array.
+        // Look the panel up by ID within this tablist. Avoids querySelector, which throws on IDs that start with a digit or contain special characters.
 
-        panelNames.push(tabID);
+        const panelTarget = panels.find((panel) => panel.id === panelID);
 
-        // Setup each tab.
+        tabs.forEach((item) => {
 
-        tab.parentElement.setAttribute("role", "presentation");
-        tab.setAttribute("aria-controls", tabID);
-        tab.setAttribute("id", `tab-${tabID}`);
-        tab.setAttribute("role", "tab");
-        tab.setAttribute("aria-selected", "false");
-        tab.setAttribute("tabindex", "-1");
+          item.setAttribute("aria-selected", "false");
+          item.setAttribute("tabindex", "-1");
 
-        // Highlight tab based on hash.
+        });
 
-        if (tabID === URLFragment) {
+        // Hide any open panels
 
-          tab.setAttribute("aria-selected", "true");
-          tab.removeAttribute("tabindex");
+        panels.forEach((panel) => {
 
-        }
+          panel.setAttribute("hidden", "");
+          panel.removeAttribute("tabindex");
 
-        tab.addEventListener("click", (e) => {
+        });
 
-          const panelID = tab.getAttribute("href").replace("#", "");
+        // Show selected panel
 
-          tabs.forEach((tab) => {
-
-            tab.setAttribute("aria-selected", "false");
-            tab.setAttribute("tabindex", "-1");
-
-          });
-
-          // Hide any open panels
-
-          const panels = tab.closest(tabListClass).querySelectorAll(tabListPanelClass);
-          const panelTarget = tab.closest(tabListClass).querySelector(`#${panelID}`);
-
-          panels.forEach((panel) => {
-
-            panel.setAttribute("hidden", "");
-            panel.removeAttribute("tabindex");
-
-          });
-
-          // Show selected panel
+        if (panelTarget) {
 
           panelTarget.removeAttribute("hidden");
 
@@ -126,63 +115,74 @@
 
           }
 
-          // Highlight selected tab
+        }
 
-          tab.setAttribute("aria-selected", "true");
-          tab.removeAttribute("tabindex");
+        // Highlight selected tab
 
-          if (tab.closest(tabListClass).hasAttribute(tabListDataEnableAnchor)) {
+        tab.setAttribute("aria-selected", "true");
+        tab.removeAttribute("tabindex");
 
-            history.pushState(null, null, `#${tabID}`);
-    
-          }
+        // Update URL. Clicks push a history entry; arrow keys replace it so Back isn't flooded with one entry per keypress.
+
+        if (enableAnchor && url && location.hash !== `#${panelID}`) {
+
+          history[url === "push" ? "pushState" : "replaceState"](null, "", `#${panelID}`);
+
+        }
+
+      };
+
+      // Prep each tab.
+
+      tabs.forEach((tab) => {
+
+        const tabID = getPanelID(tab);
+
+        tab.parentElement.setAttribute("role", "presentation");
+        tab.setAttribute("aria-controls", tabID);
+        tab.setAttribute("id", `tab-${tabID}`);
+        tab.setAttribute("role", "tab");
+
+        tab.addEventListener("click", (e) => {
+
+          selectTab(tab, "push");
 
           e.preventDefault();
 
         });
 
-        // Get tab links used in tablist.
-
-        const tabLinks = list.querySelector(tabListListClass).querySelectorAll(tabListTabClass);
-
         tab.addEventListener("keydown", (e) => {
 
-          // Check if the key pressed is an arrow key or Home/End
+          if (![...prevKeys, ...nextKeys, "Home", "End"].includes(e.key)) return;
 
-          if (["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Home", "End"].includes(e.key)) {
+          e.preventDefault(); // Prevent default scrolling behavior when arrows keys clicked.
 
-            e.preventDefault(); // Prevent default scrolling behavior when arrows keys clicked.
+          // Get the index of the currently focused tab and calculate the new one.
 
-            // Get the index of the currently focused link
+          let focusedIndex = tabs.indexOf(tab);
 
-            let focusedIndex = Array.from(tabLinks).indexOf(document.activeElement);
+          if (prevKeys.includes(e.key)) {
 
-            // Calculate the new index based on the arrow key pressed
+            focusedIndex = (focusedIndex - 1 + tabs.length) % tabs.length;
 
-            if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+          } else if (nextKeys.includes(e.key)) {
 
-              focusedIndex = (focusedIndex - 1 + tabLinks.length) % tabLinks.length; // Move left
+            focusedIndex = (focusedIndex + 1) % tabs.length;
 
-            } else if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+          } else if (e.key === "Home") {
 
-              focusedIndex = (focusedIndex + 1) % tabLinks.length; // Move right
+            focusedIndex = 0;
 
-            } else if (e.key === "Home") {
+          } else if (e.key === "End") {
 
-              focusedIndex = 0; // Move to first tab
-
-            } else if (e.key === "End") {
-
-              focusedIndex = tabLinks.length - 1; // Move to last tab
-
-            }
-
-            // Focus and trigger event
-
-            tabLinks[focusedIndex].focus();
-            tabLinks[focusedIndex].click();
+            focusedIndex = tabs.length - 1;
 
           }
+
+          // Focus and select
+
+          tabs[focusedIndex].focus();
+          selectTab(tabs[focusedIndex], "replace");
 
         });
 
@@ -190,71 +190,58 @@
 
       panels.forEach((panel) => {
 
-        const panelID = panel.getAttribute("id");
-
-        panel.setAttribute("aria-labelledby", `tab-${panelID}`);
+        panel.setAttribute("aria-labelledby", `tab-${panel.id}`);
         panel.setAttribute("role", "tabpanel");
 
-        if (panelNeedsTabindex(panel)) {
+      });
 
-          panel.setAttribute("tabindex", "0");
+      // Select tab based on hash, otherwise the first tab.
 
-        }
+      const findTab = (hash) => tabs.find((tab) => getPanelID(tab) === hash);
 
-        panel.setAttribute("hidden", "");
+      selectTab(findTab(URLFragment) || tabs[0]);
 
-        if (panelID === URLFragment) {
+      // Keep tablist in sync with the URL when the hash changes (Back/Forward, in-page links).
 
-          panel.removeAttribute("hidden");
+      tabListSelectors.push((hash) => {
+
+        const match = findTab(hash);
+
+        if (match) {
+
+          selectTab(match);
+
+        } else if (!hash && enableAnchor) {
+
+          selectTab(tabs[0]);
 
         }
 
       });
 
-      if (!URLFragment || !panelNames.includes(URLFragment)) {
+    });
 
-        tabs[0].setAttribute("aria-selected", "true");
-        tabs[0].removeAttribute("tabindex");
-    
-        panels[0].removeAttribute("hidden");
+    window.addEventListener("hashchange", () => {
 
-        if (panelNeedsTabindex(panels[0])) {
+      const hash = location.hash.slice(1);
 
-          panels[0].setAttribute("tabindex", "0");
-
-        }
-
-      }
+      tabListSelectors.forEach((select) => select(hash));
 
     });
 
     // All TabList panels must have unique IDs. Check to see if duplicate ID's exist and alert developer.
-    // Note: This function may not be needed. Instead, simply having functionality so dependent on ID, may make this moot.
 
-    const allPanelID = [];
-    const tabPanels = document.querySelectorAll(tabListPanelClass);
+    const seenPanelIDs = new Set();
 
-    tabPanels.forEach((panel) => {
+    document.querySelectorAll(tabListPanelClass).forEach((panel) => {
 
-      const panelID = panel.id;
-      
-      allPanelID.push(panelID);
+      if (seenPanelIDs.has(panel.id)) {
 
-    });
+        console.log(`%c Warning: Duplicate Tablist ID found: #${panel.id}. Tab panels must only contain unique ID values. `, "background: #ff0000; color: #fff");
 
-    allPanelID.forEach((element, index, array) => {
+      }
 
-      // Check if the current element is equal to any subsequent element
-
-      array.slice(index + 1).forEach((nextElement) => {
-
-        if (element === nextElement) {
-
-          console.log(`%c Warning: Duplicate Tablist ID found: #${element}. Tab panels must only contain unique ID values. `, "background: #ff0000; color: #fff");
-
-        }
-
-      });
+      seenPanelIDs.add(panel.id);
 
     });
 

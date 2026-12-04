@@ -74,6 +74,30 @@
       const accordions = document.querySelectorAll(accordionClass);
       const URLFragment = location.hash.slice(1);
 
+      // Keep the URL in step with open items. Opening adds one history entry (skipped if the URL already points at the item).
+      // Closing the item the URL points at removes the fragment without adding an entry, so the URL never points at closed content.
+      // The entry a close leaves behind is marked, so the next open overwrites it instead of stacking up duplicate entries.
+
+      const updateURLFragment = (id, isOpen) => {
+
+        const fragment = `#${id}`;
+
+        if (isOpen && location.hash !== fragment) {
+
+          history[history.state?.rclFragmentCleared ? "replaceState" : "pushState"](null, "", fragment);
+
+        } else if (!isOpen && location.hash === fragment) {
+
+          history.replaceState({ rclFragmentCleared: true }, "", location.pathname + location.search);
+
+        }
+
+      };
+
+      // Sync functions for each accordion, used by the hashchange listener.
+
+      const accordionSyncs = [];
+
       // Language
 
       const accordionCloseButtonLabel = window.accordionCloseButtonLabel;
@@ -85,6 +109,8 @@
         // Set unique ID on all accordions.
 
         accordion.setAttribute("id", `accordion-${index + 1}`);
+
+        const enableAnchor = accordion.hasAttribute(accordionDataEnableAnchor);
 
         // Get all buttons within accordion.
 
@@ -165,11 +191,11 @@
 
             }
 
-            // Add URL Fragment to URL if not disabled.
+            // Update URL fragment if enabled.
 
-            if (accordion.hasAttribute(accordionDataEnableAnchor)) {
+            if (enableAnchor) {
 
-              history.pushState(null, null, `#${buttonID}`);
+              updateURLFragment(buttonID, !isExpanded);
 
             }
 
@@ -227,6 +253,14 @@
 
               btn.setAttribute("aria-expanded", isPressed === "true" ? "false" : "true");
 
+              // Collapsing all clears the URL fragment if it points at one of these items.
+
+              if (enableAnchor && isPressed === "true") {
+
+                updateURLFragment(btn.id, false);
+
+              }
+
             });
 
           });
@@ -283,7 +317,9 @@
 
             closeButton.addEventListener("click", () => {
 
-              const thisButton = panel.previousElementSibling;
+              // Look up the toggle by ID. The panel's previous sibling is the heading, not the button, when headings are used.
+
+              const thisButton = document.getElementById(panelID);
 
               // Remove "data-active" attribute.
 
@@ -294,6 +330,12 @@
               thisButton.setAttribute("aria-expanded", "false");
               thisButton.focus();
 
+              if (enableAnchor) {
+
+                updateURLFragment(panelID, false);
+
+              }
+
             });
 
             panel.prepend(closeButton);
@@ -301,6 +343,52 @@
           }
 
         });
+
+        // Back/Forward and in-page links: open the item named in the URL.
+        // With no fragment, anchor-enabled accordions return to how they looked on page load.
+
+        const initialState = Array.from(accordionToggles, btn => btn.getAttribute("aria-expanded"));
+
+        accordionSyncs.push((hash) => {
+
+          const match = Array.from(accordionToggles).find(btn => btn.id === hash);
+
+          if (match) {
+
+            if (!accordion.hasAttribute(accordionDataMultiOpen)) {
+
+              accordionToggles.forEach(btn => btn.setAttribute("aria-expanded", "false"));
+
+            }
+
+            match.setAttribute("aria-expanded", "true");
+            accordion.setAttribute(accordionDataActiveState, "");
+
+          } else if (!hash && enableAnchor) {
+
+            accordionToggles.forEach((btn, i) => btn.setAttribute("aria-expanded", initialState[i]));
+
+          } else {
+
+            return;
+
+          }
+
+          if (btnToggleAll) {
+
+            btnToggleAll.setAttribute("aria-pressed", "false");
+
+          }
+
+        });
+
+      });
+
+      window.addEventListener("hashchange", () => {
+
+        const hash = location.hash.slice(1);
+
+        accordionSyncs.forEach(sync => sync(hash));
 
       });
 

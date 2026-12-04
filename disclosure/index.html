@@ -99,6 +99,9 @@ classes:
 
 changelog:
 
+  - label: Bug
+    content: "December 4, 2026: With <code>data-enable-anchor</code>, opening a disclosure adds one browser history entry (none if the URL already points at it), and closing the disclosure in the URL, including by light dismiss, removes it from the URL instead of adding another entry. Opening and closing the same item repeatedly no longer piles up history entries. Returning to the original URL with the browser Back button now restores the page-load state. Bumped to 2.5.1."
+
   - label: Feature
     content: "October 16, 2026: Added <code>data-light-dismiss</code>, a new attribute for <code>.disclosure--btn</code>, allowing a disclosure to close on <kbd>Escape</kbd>, outside click, or when focus leaves it. Bumped to 2.5.0."
 

@@ -82,10 +82,13 @@ classes:
     note: Optional
     desc: Used on the element that directly wraps your content. Must be a child of <code>.tablist__panel</code>.
 
-changelog: 
+changelog:
+
+  - label: Bug
+    content: "December 4, 2026: With <code>data-enable-anchor</code>, arrow keys no longer add a browser history entry for every tab they pass over, and the browser Back and Forward buttons now switch tabs to match the URL. Panel IDs that start with a digit or contain special characters no longer cause an error. Bumped to 2.0.4."
 
   - label: Behavior
-    content: "September 8, 2026: Changed the default behavior so that the tabpanel only receives focus when no interactive content is available within. This is intentional because developers often leave default configuration values unchanged, which could result in unnecessary anchors being added to the URL. The disable-anchor flag has also been replaced with enable-anchor, making anchor functionality explicitly opt-in. Bumped to 2.0.3."
+    content: "September 8, 2026: Changed the default behavior so that the tabpanel only receives focus when no interactive content is available within. A focusable panel that already contains focusable content adds a redundant tab stop. Bumped to 2.0.3."
 
   - label: Behavior
     content: "August 24, 2026: Changed the default behavior so that anchors are no longer generated automatically. This is intentional because developers often leave default configuration values unchanged, which could result in unnecessary anchors being added to the URL. The disable-anchor flag has also been replaced with enable-anchor, making anchor functionality explicitly opt-in. Bumped to 2.0.2."

@@ -54,9 +54,37 @@
 
   const isInsideAnyDisclosure = (node) => allDisclosures.some((disclosure) => isDisclosureInteractive(disclosure) && isInsideDisclosure(disclosure, node));
 
+  // Keep the URL in step with open disclosures. Opening adds one history entry (skipped if the URL already points at it).
+  // Closing the disclosure the URL points at removes the fragment without adding an entry, so the URL never points at closed content.
+  // The entry a close leaves behind is marked, so the next open overwrites it instead of stacking up duplicate entries.
+
+  const updateURLFragment = (button, isOpen) => {
+
+    if (!button.hasAttribute(disclosureDataEnableAnchor)) {
+
+      return;
+
+    }
+
+    const fragment = `#${button.id}`;
+
+    if (isOpen && location.hash !== fragment) {
+
+      history[history.state?.rclFragmentCleared ? "replaceState" : "pushState"](null, "", fragment);
+
+    } else if (!isOpen && location.hash === fragment) {
+
+      history.replaceState({ rclFragmentCleared: true }, "", location.pathname + location.search);
+
+    }
+
+  };
+
   const closeDisclosure = (disclosure) => {
 
     disclosure.button.setAttribute("aria-expanded", "false");
+
+    updateURLFragment(disclosure.button, false);
 
   };
 
@@ -131,11 +159,7 @@
       
       button.setAttribute("aria-expanded", isExpanded ? "false" : "true");
 
-      if (button.hasAttribute(disclosureDataEnableAnchor)) {
-
-        history.pushState(null, null, `#${button.id}`);
-
-      }
+      updateURLFragment(button, !isExpanded);
 
     });
 
@@ -161,7 +185,7 @@
 
   });
 
-  // Open selected disclosure via URL fragment, on load and whenever the fragment changes (e.g., in-page links).
+  // Open selected disclosure via URL fragment, on load and whenever the fragment changes (e.g., in-page links, Back/Forward).
 
   const openFromURLFragment = () => {
 
@@ -178,7 +202,37 @@
 
   openFromURLFragment();
 
-  window.addEventListener("hashchange", openFromURLFragment);
+  // Remember how each disclosure looked on page load.
+
+  allDisclosures.forEach((disclosure) => {
+
+    disclosure.initialExpanded = disclosure.button.getAttribute("aria-expanded");
+
+  });
+
+  window.addEventListener("hashchange", () => {
+
+    // With no fragment (e.g., Back to the original URL), anchor-enabled disclosures return to how they looked on page load.
+
+    if (!location.hash) {
+
+      allDisclosures.forEach((disclosure) => {
+
+        if (disclosure.button.hasAttribute(disclosureDataEnableAnchor)) {
+
+          disclosure.button.setAttribute("aria-expanded", disclosure.initialExpanded);
+
+        }
+
+      });
+
+      return;
+
+    }
+
+    openFromURLFragment();
+
+  });
 
   // Light Dismiss: Outside click, outside focus, and Escape key. Only added if a light dismiss disclosure is present.
 
