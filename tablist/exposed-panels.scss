@@ -1,8 +1,8 @@
-// Example: Expose Panels
+// Example: Exposed Panels
 
-// The default Expose Panels layout lives in init.scss. Use this file for demo-specific adjustments.
+// The default Exposed Panels layout lives in init.scss. Use this file for demo-specific adjustments.
 
-.tablist[data-expose-panels] {
+.tablist[data-expose-panel] {
 overflow-clip-margin: 1rem;
 
   .tablist__list {

@@ -21,7 +21,7 @@
     const tabListTabClass = `.${tabListClassName}`;
     const tabListDataEnableAnchor = "data-enable-anchor";
     const tabListDataVertical = "data-vertical";
-    const tabListDataExposePanels = "data-expose-panels";
+    const tabListDataExposePanel = "data-expose-panel";
     const tabListPanelClass = ".tablist__panel";
     const tabLists = document.querySelectorAll(tabListClass);
     const URLFragment = location.hash.slice(1);
@@ -56,9 +56,9 @@
       const isVertical = list.hasAttribute(tabListDataVertical);
       const enableAnchor = list.hasAttribute(tabListDataEnableAnchor);
 
-      // Unselected panels are hidden by default. With data-expose-panels, they stay rendered but are made inert instead.
+      // Unselected panels are hidden by default. With data-expose-panel, they stay rendered but are made inert instead.
 
-      const hideAttribute = list.hasAttribute(tabListDataExposePanels) ? "inert" : "hidden";
+      const hideAttribute = list.hasAttribute(tabListDataExposePanel) ? "inert" : "hidden";
 
       listContainer.setAttribute("role", "tablist");
 

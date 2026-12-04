@@ -19,7 +19,7 @@ attributes:
 
     desc: Used to enable anchor functionality. When enabled, selecting a tab appends its configured anchor to the URL. Anchors can be useful for tracking interactions and creating links that navigate directly to specific content.
 
-  - name: data-expose-panels
+  - name: data-expose-panel
     html: .tablist
     note:
 
@@ -94,12 +94,12 @@ classes:
 roadmap:
 
   - label: Feature
-    content: Consider allowing a click on an exposed panel (<code>data-expose-panels</code>) to select its tab. Inert content does not receive pointer events, so this would need a wrapper or overlay element to catch the click (Low).
+    content: Consider allowing a click on an exposed panel (<code>data-expose-panel</code>) to select its tab. Inert content does not receive pointer events, so this would need a wrapper or overlay element to catch the click (Low).
 
 changelog:
 
   - label: Feature
-    content: "December 4, 2026: Added <code>data-expose-panels</code>. When present, unselected panels receive the <code>inert</code> attribute instead of <code>hidden</code>, keeping them rendered while removing them from the accessibility tree and preventing interaction. On larger viewports, panels sit side by side and slide into place, with the selected panel centered and its neighbours peeking out, dimmed and slightly scaled down. On smaller viewports, unselected panels are not shown. Tabs are centered above the panels. See the Expose Panels demo. Bumped to 2.1.0."
+    content: "December 4, 2026: Added <code>data-expose-panel</code>. When present, unselected panels receive the <code>inert</code> attribute instead of <code>hidden</code>, keeping them rendered while removing them from the accessibility tree and preventing interaction. On larger viewports, panels sit side by side and slide into place, with the selected panel centered and its neighbours peeking out, dimmed and slightly scaled down. On smaller viewports, unselected panels are not shown. Tabs are centered above the panels. See the Exposed Panels demo. Bumped to 2.1.0."
 
   - label: Bug
     content: "December 4, 2026: With <code>data-enable-anchor</code>, arrow keys no longer add a browser history entry for every tab they pass over, and the browser Back and Forward buttons now switch tabs to match the URL. Panel IDs that start with a digit or contain special characters no longer cause an error. Bumped to 2.1.0."

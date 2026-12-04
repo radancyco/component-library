@@ -25,9 +25,9 @@
 $tablist-large: 55em; // Large Viewport
 $tablist-medium: 48.625em; // Medium Viewport
 
-// Expose Panels: Highest panel count supported by the slide positions. Raise if needed.
+// Exposed Panels: Highest panel count supported by the slide positions. Raise if needed.
 
-$tablist-expose-panels-max: 12;
+$tablist-exposed-panels-max: 12;
 
 color: var(--tablist-color-active);
 position: relative;
@@ -225,11 +225,11 @@ position: relative;
   
   }
 
-  // Expose Panels (Optional)
+  // Exposed Panels (Optional)
 
   // Unselected panels receive inert instead of hidden. On larger viewports, panels sit side by side and slide as one track.
 
-  &[data-expose-panels] {
+  &[data-expose-panel] {
 
     .tablist__list {
     margin-block-end: 1rem;
@@ -282,7 +282,7 @@ position: relative;
       // Slide position: The first panel sits flush left. Any other selected panel is centered, with its neighbours peeking out.
       // In translate, 100% is the width of one panel.
 
-      @for $i from 2 through $tablist-expose-panels-max {
+      @for $i from 2 through $tablist-exposed-panels-max {
 
         &:has(.tablist__panel:nth-child(#{$i} of .tablist__panel):not([inert])) {
         --tablist-offset: calc(var(--tablist-peek) + var(--tablist-gap) - #{$i - 1} * (100% + var(--tablist-gap)));
