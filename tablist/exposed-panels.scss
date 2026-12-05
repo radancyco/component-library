@@ -27,6 +27,13 @@ overflow-clip-margin: 1rem;
 
     a {
     color: inherit;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+
+      &:focus, &:hover {
+      text-decoration: none;
+      }
+
     }
 
     // Selected panel only.
