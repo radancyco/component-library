@@ -10,10 +10,10 @@ overflow-clip-margin: 1rem;
   }
 
   .tablist__tab {
-  border-radius: 5px;
-  padding: 0.8rem 1rem 0.5rem;
   border-block-end: 0.3rem solid transparent;
+  border-radius: 5px;
   line-height: normal;
+  padding: 0.8rem 1rem 0.5rem;
 
     &[aria-selected="true"] {
     border-color: limegreen;
