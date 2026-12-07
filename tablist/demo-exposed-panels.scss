@@ -16,14 +16,14 @@ overflow-clip-margin: 1rem;
   padding: 0.8rem 1rem 0.5rem;
 
     &[aria-selected="true"] {
-    border-color: limegreen;
+    border-color: violet;
     }
 
   }
 
   .tablist__panel {
   border-radius: 10px;
-  border: 4px solid limegreen;
+  border: 4px solid violet;
   padding: 2rem;
 
     a {
@@ -37,10 +37,24 @@ overflow-clip-margin: 1rem;
 
     }
 
+    // Unselected panels are slightly smaller than the selected panel.
+
+    &[inert] {
+    scale: 0.9;
+    }
+
     // Selected panel only.
 
     &:not([inert]) {
-    box-shadow: 0 10px 12px rgb(0 0 0 / 0.5);
+    box-shadow: 0 10px 10px rgb(0 0 0 / 0.2);
+    }
+
+  }
+
+  .tablist__panel {
+
+    &:focus {
+    outline-offset: -10px;
     }
 
   }

@@ -156,16 +156,6 @@ position: relative;
   text-align: center;
   text-decoration: none;
 
-    [data-animation] & {
-
-      @media (prefers-reduced-motion: no-preference) {
-
-        transition: 600ms;
-
-      }
-
-    }
-
     &:hover {
     background-color: var(--tablist-color-interactive);
     }
@@ -263,18 +253,17 @@ position: relative;
 
         @media (prefers-reduced-motion: no-preference) {
 
-          transition: translate 600ms ease, opacity 600ms ease, scale 600ms ease;
+          transition: 600ms;
 
         }
 
-        // Inert panels are exposed, but must look unavailable: dimmed and slightly smaller than the selected panel.
+        // Inert panels are exposed, but must look unavailable, so they are dimmed. Scale is also transitioned, if you want to shrink them as well.
         // The HTML spec says inert content should also be visually obscured in some way.
         // Learn: https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute
 
         &[inert] {
         display: block;
         opacity: 0.2;
-        scale: 0.9;
         }
 
       }
@@ -300,30 +289,6 @@ position: relative;
   position: relative;
 
     // Your specific styles, if any.
-
-    [data-animation] & {
-
-      :not([hidden]) & {
-
-        inset-block-start: 0;
-        opacity: 1;
-  
-        @starting-style {
-        
-          inset-block-start: 3em;
-          opacity: 0;
-        
-        }
-
-        @media (prefers-reduced-motion: no-preference) {
-
-          transition: inset 600ms, opacity 300ms;
-  
-        }
-    
-      }
-
-    }
 
   }
 
