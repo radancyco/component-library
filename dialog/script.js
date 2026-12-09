@@ -69,6 +69,7 @@
       const dialogDataTranscriptFragment = "data-transcript-fragment";
       const dialogDataTranscriptFetch = "data-transcript-fetch";
       const dialogDataDisableAutoplay = "data-disable-autoplay";
+      const dialogDataDisableAutoCaptions = "data-disable-auto-captions";
       const dialogDataPoster = "data-poster";
       const dialogDataClass = "data-class";
       const dialogDataYoutubeShorts = "data-youtube-shorts";
@@ -509,7 +510,11 @@
       // Builds a video player for any media type: a native <video> for "video", an iframe for the rest. autoplay only applies to a native video swapped in
       // after open (openDialog plays the first one itself); startAt resumes from a known position, where the player supports it.
 
-      const createMediaElement = (type, src, { caption, description, poster, disableAutoplay, autoplay, startAt = 0 } = {}) => {
+      // Language code used to turn on Vimeo and Cloudflare captions by default: the page's primary language subtag (e.g. "en" from "en-US").
+
+      const dialogCaptionLanguage = () => (document.documentElement.lang || "en").split("-")[0].toLowerCase();
+
+      const createMediaElement = (type, src, { caption, description, poster, disableAutoplay, disableAutoCaptions, autoplay, startAt = 0 } = {}) => {
 
         const startSeconds = Math.floor(startAt);
 
@@ -584,8 +589,51 @@
             // same video autoplays fine elsewhere. youtube-nocookie.com honors an explicit IFrame API play command where youtube.com doesn't, so normalize
             // to it and request playback once the player's loaded.
 
-            iframe.src = `https://www.youtube-nocookie.com${new URL(src).pathname}?cc_load_policy=1&fs=1&rel=0&enablejsapi=1${startSeconds ? `&start=${startSeconds}` : ""}`;
+            iframe.src = `https://www.youtube-nocookie.com${new URL(src).pathname}?${disableAutoCaptions ? "" : "cc_load_policy=1&"}fs=1&rel=0&enablejsapi=1${startSeconds ? `&start=${startSeconds}` : ""}`;
             iframe.allow = "autoplay; fullscreen";
+
+            // Leaving out cc_load_policy isn't enough: YouTube can still turn its closed captions on (e.g. for the video's language), even with
+            // cc_load_policy=0. So once playback first starts, unload the player's captions module. This only happens once, so the viewer can still turn
+            // captions on with the player's CC button.
+
+            if (disableAutoCaptions) {
+
+              const youtubeOrigin = new URL(iframe.src).origin;
+
+              let loaded = false;
+
+              const onYoutubeMessage = (event) => {
+
+                if (loaded && !iframe.isConnected) return window.removeEventListener("message", onYoutubeMessage);
+
+                if (event.source !== iframe.contentWindow) return;
+
+                let data;
+
+                try { data = JSON.parse(event.data); } catch { return; }
+
+                const playing = (data.event === "onStateChange" && data.info === 1) || (data.event === "infoDelivery" && data.info?.playerState === 1);
+
+                if (!playing) return;
+
+                iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func: "unloadModule", args: ["captions"] }), youtubeOrigin);
+
+                window.removeEventListener("message", onYoutubeMessage);
+
+              };
+
+              window.addEventListener("message", onYoutubeMessage);
+
+              iframe.addEventListener("load", () => {
+
+                loaded = true;
+
+                iframe.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), youtubeOrigin);
+                iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), youtubeOrigin);
+
+              });
+
+            }
 
             if (!disableAutoplay) {
 
@@ -609,6 +657,11 @@
 
             if (!vimeoSrc.searchParams.has("autoplay")) vimeoSrc.searchParams.set("autoplay", disableAutoplay ? "0" : "1");
 
+            // Turn captions on by default, matching YouTube's cc_load_policy. Vimeo needs a language code rather than an on/off flag, so use the page's own
+            // language. An inline texttrack param wins; if the video has no track in that language, Vimeo ignores it.
+
+            if (!disableAutoCaptions && !vimeoSrc.searchParams.has("texttrack")) vimeoSrc.searchParams.set("texttrack", dialogCaptionLanguage());
+
             if (startSeconds) vimeoSrc.hash = `t=${startSeconds}s`;
 
             iframe.src = vimeoSrc.toString();
@@ -625,7 +678,11 @@
 
             const separator = src.includes("?") ? "&" : "?";
 
-            iframe.src = `${src}${separator}autoplay=${disableAutoplay ? "false" : "true"}`;
+            // Turn captions on by default, as with Vimeo above. An inline defaultTextTrack param wins.
+
+            const captionParam = disableAutoCaptions || /[?&]defaultTextTrack=/.test(src) ? "" : `&defaultTextTrack=${dialogCaptionLanguage()}`;
+
+            iframe.src = `${src}${separator}autoplay=${disableAutoplay ? "false" : "true"}${captionParam}`;
             iframe.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen";
             iframe.allowFullscreen = true;
 
@@ -976,7 +1033,7 @@
 
       // Create and show dialog dynamically based on type.
 
-      const openDialog = (type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, poster, customClass, classic, fullscreen, initialFocus } = {}) => {
+      const openDialog = (type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus } = {}) => {
 
         const triggerElement = document.activeElement;
 
@@ -1018,7 +1075,7 @@
 
             const descriptionMedia = getDescriptionMedia(description);
 
-            const media = createMediaElement(type, src, { caption, description: descriptionMedia ? null : description, poster, disableAutoplay });
+            const media = createMediaElement(type, src, { caption, description: descriptionMedia ? null : description, poster, disableAutoplay, disableAutoCaptions });
 
             // Builds either version of the player for the audio-description toggle. Captions are reapplied to a described native video, so they only line
             // up if both cuts share the same timing.
@@ -1031,7 +1088,7 @@
 
               if (version.type === "youtube") flagYoutubeShorts(dialog, version.src);
 
-              return createMediaElement(version.type, version.src, { caption, poster, disableAutoplay: !autoplay, autoplay, startAt });
+              return createMediaElement(version.type, version.src, { caption, poster, disableAutoplay: !autoplay, disableAutoCaptions, autoplay, startAt });
 
             });
 
@@ -1228,6 +1285,7 @@
         const transcriptFragment = trigger.getAttribute(dialogDataTranscriptFragment);
         let transcriptFetch = trigger.getAttribute(dialogDataTranscriptFetch);
         const disableAutoplay = trigger.hasAttribute(dialogDataDisableAutoplay) || prefersReducedMotion;
+        const disableAutoCaptions = trigger.hasAttribute(dialogDataDisableAutoCaptions);
         const poster = trigger.getAttribute(dialogDataPoster);
         const customClass = trigger.getAttribute(dialogDataClass);
         const dynamicLabel = trigger.hasAttribute(dialogDataDynamicLabel);
@@ -1369,7 +1427,7 @@
 
           dynamicLabelReady.then(() => {
 
-            openDialog(type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, poster, customClass, classic, fullscreen, initialFocus });
+            openDialog(type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus });
 
           });
 

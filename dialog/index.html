@@ -46,6 +46,15 @@ attributes:
 
     desc: Used to set the dialog's accessible description via <code>aria-describedby</code>.
 
+  - name: data-disable-auto-captions
+    html: .dialog-trigger
+    note:
+
+      - Boolean
+      - Optional
+
+    desc: "YouTube, Vimeo, and Cloudflare only. Used to stop the player from turning on closed captions by default, leaving it to the viewer to manually enable. Useful when a video has open captions burned in, so the closed captions don't overlap or duplicate them. Vimeo and Cloudflare captions are turned on in the page's language (from the <code>lang</code> attribute on <code>html</code>), so they only appear by default when the video has a track in that language."
+
   - name: data-disable-autoplay
     html: .dialog-trigger
     note:
@@ -309,6 +318,9 @@ roadmap:
     content: "Add support for <a href='https://ableplayer.github.io/ableplayer/'>Able Player</a> or another third-party player to better support video player accessibility, such as an interactive transcript, chapters, sign language video, and consistent keyboard support across native, YouTube, and Vimeo video. Likely an opt-in mode, with the page loading the player itself, since Able Player requires jQuery."
 
 changelog:
+
+  - label: Feature
+    content: "December 9, 2026: Vimeo and Cloudflare video now turn on closed captions by default, as YouTube already did. They use the page's language from the <code>lang</code> attribute on <code>html</code>, so captions only appear by default when the video has a track in that language. Added the <code>data-disable-auto-captions</code> attribute to stop YouTube, Vimeo, and Cloudflare from turning on captions by default, for videos with open captions burned in. Brightcove isn't covered, since its embed doesn't support this. Bumped to 1.3.0."
 
   - label: Feature
     content: "November 16, 2026: Extended <code>data-audio-description</code> to accept the URL of a separately produced, audio-described video (a video file, YouTube, Vimeo, Cloudflare, or Brightcove), in addition to a <code>.vtt</code> track. The audio description button swaps the original video for the described one, and back again; it now works with any video type, and the two versions don't need to match. The described video can alternatively be passed as a <code>desc</code> parameter on <code>data-src</code>'s own query string. The Audio Description example is now Audio Description (VTT), alongside a new Audio Description (Video) example. Bumped to 1.2.9."
