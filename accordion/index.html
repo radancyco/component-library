@@ -161,6 +161,9 @@ roadmap:
 changelog: 
 
   - label: Bug
+    content: "December 10, 2026: The Accordion now works even if the shared language pack fails to load (for example, a blocked or unavailable CDN). Previously, a failed language pack stopped the component from initializing at all. In that case, labels supplied by the language pack are left blank. Bumped to 2.9.6."
+
+  - label: Bug
     content: "December 4, 2026: With <code>data-enable-anchor</code>, opening an item adds one browser history entry (none if the URL already points at it), and closing the item in the URL removes it from the URL instead of adding another entry. Opening and closing the same item repeatedly no longer piles up history entries. The browser Back and Forward buttons now open the item in the URL, and returning to the original URL restores the page-load state. The close button (<code>data-close</code>) now resets the correct toggle when headings are used. Bumped to 2.9.5."
 
   - label: Behavior

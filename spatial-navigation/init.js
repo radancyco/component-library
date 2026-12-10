@@ -106,31 +106,46 @@
 
   // Loads the sitewide component-library language pack once, then runs the
   // callback. Shared across every component on a page, so the script tag
-  // (and its "load" listener) only ever gets added the first time.
+  // only ever gets added the first time. The callback runs whether the pack
+  // loads or fails, so a missing pack never breaks this component.
 
   const loadLanguagePack = (url, callback) => {
 
-    const getComponentLanguagePack = document.getElementById("component-library-language-pack");
+    let componentLanguagePack = document.getElementById("component-library-language-pack");
 
-    if (!getComponentLanguagePack) {
+    // Already loaded, or already failed: run now.
 
-      const componentLanguagePack = document.createElement("script");
-
-      componentLanguagePack.setAttribute("src", url);
-      componentLanguagePack.setAttribute("id", "component-library-language-pack");
-      componentLanguagePack.addEventListener("load", callback);
-
-      document.head.appendChild(componentLanguagePack);
-
-    } else if (typeof componentLibraryLanguagePackLoaded !== "undefined") {
+    if (typeof componentLibraryLanguagePackLoaded !== "undefined" || componentLanguagePack?.hasAttribute("data-failed")) {
 
       callback();
 
-    } else {
-
-      getComponentLanguagePack.addEventListener("load", callback);
+      return;
 
     }
+
+    if (!componentLanguagePack) {
+
+      componentLanguagePack = document.createElement("script");
+
+      componentLanguagePack.setAttribute("src", url);
+      componentLanguagePack.setAttribute("id", "component-library-language-pack");
+
+      componentLanguagePack.addEventListener("error", () => {
+
+        componentLanguagePack.setAttribute("data-failed", "");
+
+        console.warn("Radancy Component Library: Language pack failed to load. Labels will be blank.");
+
+      });
+
+      document.head.appendChild(componentLanguagePack);
+
+    }
+
+    // Only one of these fires.
+
+    componentLanguagePack.addEventListener("load", callback, { once: true });
+    componentLanguagePack.addEventListener("error", callback, { once: true });
 
   };
 

@@ -15,27 +15,41 @@
 
     // Install Language Pack.
 
-    const getComponentLanguagePack = document.getElementById("component-library-language-pack");
+    let componentLanguagePack = document.getElementById("component-library-language-pack");
 
-    if (!getComponentLanguagePack) {
+    // Already loaded, or already failed: run now.
 
-      const componentLanguagePack = document.createElement("script");
-
-      componentLanguagePack.setAttribute("src", url);
-      componentLanguagePack.setAttribute("id", "component-library-language-pack");
-      componentLanguagePack.addEventListener("load", callback);
-
-      document.head.appendChild(componentLanguagePack);
-
-    } else if (typeof componentLibraryLanguagePackLoaded !== "undefined") {
+    if (typeof componentLibraryLanguagePackLoaded !== "undefined" || componentLanguagePack?.hasAttribute("data-failed")) {
 
       callback();
 
-    } else {
-
-      getComponentLanguagePack.addEventListener("load", callback);
+      return;
 
     }
+
+    if (!componentLanguagePack) {
+
+      componentLanguagePack = document.createElement("script");
+
+      componentLanguagePack.setAttribute("src", url);
+      componentLanguagePack.setAttribute("id", "component-library-language-pack");
+
+      componentLanguagePack.addEventListener("error", () => {
+
+        componentLanguagePack.setAttribute("data-failed", "");
+
+        console.warn("Radancy Component Library: Language pack failed to load. Labels will be blank.");
+
+      });
+
+      document.head.appendChild(componentLanguagePack);
+
+    }
+
+    // Only one of these fires.
+
+    componentLanguagePack.addEventListener("load", callback, { once: true });
+    componentLanguagePack.addEventListener("error", callback, { once: true });
 
   };
 
@@ -100,7 +114,7 @@
 
       // Language
 
-      const accordionCloseButtonLabel = window.accordionCloseButtonLabel;
+      const accordionCloseButtonLabel = window.accordionCloseButtonLabel ?? "";
 
       // Loop through and set up all accordions on the page.
 

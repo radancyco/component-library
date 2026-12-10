@@ -15,27 +15,41 @@
 
     // Install Language Pack.
 
-    const getComponentLanguagePack = document.getElementById("component-library-language-pack");
+    let componentLanguagePack = document.getElementById("component-library-language-pack");
 
-    if (!getComponentLanguagePack) {
+    // Already loaded, or already failed: run now.
 
-      const componentLanguagePack = document.createElement("script");
-
-      componentLanguagePack.setAttribute("src", url);
-      componentLanguagePack.setAttribute("id", "component-library-language-pack");
-      componentLanguagePack.addEventListener("load", callback);
-
-      document.head.appendChild(componentLanguagePack);
-
-    } else if (typeof componentLibraryLanguagePackLoaded !== "undefined") {
+    if (typeof componentLibraryLanguagePackLoaded !== "undefined" || componentLanguagePack?.hasAttribute("data-failed")) {
 
       callback();
 
-    } else {
-
-      getComponentLanguagePack.addEventListener("load", callback);
+      return;
 
     }
+
+    if (!componentLanguagePack) {
+
+      componentLanguagePack = document.createElement("script");
+
+      componentLanguagePack.setAttribute("src", url);
+      componentLanguagePack.setAttribute("id", "component-library-language-pack");
+
+      componentLanguagePack.addEventListener("error", () => {
+
+        componentLanguagePack.setAttribute("data-failed", "");
+
+        console.warn("Radancy Component Library: Language pack failed to load. Labels will be blank.");
+
+      });
+
+      document.head.appendChild(componentLanguagePack);
+
+    }
+
+    // Only one of these fires.
+
+    componentLanguagePack.addEventListener("load", callback, { once: true });
+    componentLanguagePack.addEventListener("error", callback, { once: true });
 
   };
 
@@ -98,23 +112,23 @@
       const dialogAssetClassName = "dialog__asset";
       const dialogMediaClassName = "dialog__media";
 
-      // Labels come from language-pack.js's labelDialog* page-globals (loaded before this runs, one block per locale).
+      // Labels come from language-pack.js's labelDialog* page-globals (one block per locale). If the pack fails to load, labels are left blank.
 
-      const dialogCloseLabel = labelDialogClose;
-      const dialogAudioDescriptionLabel = labelDialogAudioDescription;
-      const dialogTranscriptHeadingLabel = labelDialogTranscriptHeading;
-      const dialogTranscriptButtonLabel = labelDialogTranscriptButton;
-      const dialogVideoLabel = labelDialogVideo;
-      const dialogVideoSuffixLabel = labelDialogVideoSuffix;
-      const dialogTranscriptNotFoundLabel = labelDialogTranscriptNotFound;
-      const dialogTranscriptFailedLabel = labelDialogTranscriptFailed;
-      const dialogContentNotFoundLabel = labelDialogContentNotFound;
-      const dialogLoadingContentLabel = labelDialogLoadingContent;
-      const dialogContentFailedLabel = labelDialogContentFailed;
-      const dialogMissingNameHeadingLabel = labelDialogMissingNameHeading;
-      const dialogMissingNameMessageLabel = labelDialogMissingNameMessage;
-      const dialogVideoFallbackLabel = labelDialogVideoFallback;
-      const dialogIframeFallbackLabel = labelDialogIframeFallback;
+      const dialogCloseLabel = window.labelDialogClose ?? "";
+      const dialogAudioDescriptionLabel = window.labelDialogAudioDescription ?? "";
+      const dialogTranscriptHeadingLabel = window.labelDialogTranscriptHeading ?? "";
+      const dialogTranscriptButtonLabel = window.labelDialogTranscriptButton ?? "";
+      const dialogVideoLabel = window.labelDialogVideo ?? "";
+      const dialogVideoSuffixLabel = window.labelDialogVideoSuffix ?? "";
+      const dialogTranscriptNotFoundLabel = window.labelDialogTranscriptNotFound ?? "";
+      const dialogTranscriptFailedLabel = window.labelDialogTranscriptFailed ?? "";
+      const dialogContentNotFoundLabel = window.labelDialogContentNotFound ?? "";
+      const dialogLoadingContentLabel = window.labelDialogLoadingContent ?? "";
+      const dialogContentFailedLabel = window.labelDialogContentFailed ?? "";
+      const dialogMissingNameHeadingLabel = window.labelDialogMissingNameHeading ?? "";
+      const dialogMissingNameMessageLabel = window.labelDialogMissingNameMessage ?? "";
+      const dialogVideoFallbackLabel = window.labelDialogVideoFallback ?? "";
+      const dialogIframeFallbackLabel = window.labelDialogIframeFallback ?? "";
 
       const dialogTriggers = document.querySelectorAll(dialogTriggerClass);
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

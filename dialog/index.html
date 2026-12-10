@@ -319,6 +319,9 @@ roadmap:
 
 changelog:
 
+  - label: Bug
+    content: "December 10, 2026: The Dialog now works even if the shared language pack fails to load (for example, a blocked or unavailable CDN). Previously, a failed language pack stopped the component from initializing at all. In that case, labels supplied by the language pack are left blank. Bumped to 1.3.1."
+
   - label: Feature
     content: "December 9, 2026: Vimeo and Cloudflare video now turn on closed captions by default, as YouTube already did. They use the page's language from the <code>lang</code> attribute on <code>html</code>, so captions only appear by default when the video has a track in that language. Added the <code>data-disable-auto-captions</code> attribute to stop YouTube, Vimeo, and Cloudflare from turning on captions by default, for videos with open captions burned in. Brightcove isn't covered, since its embed doesn't support this. Bumped to 1.3.0."
 
