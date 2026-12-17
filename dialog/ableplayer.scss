@@ -1,0 +1,42 @@
+/*!
+
+  Radancy Component Library: Dialog, Able Player Add-on (Prototype)
+
+  Contributor(s):
+  Michael "Spell" Spellacy
+
+  Dependencies: Sass
+
+*/
+
+// Keyed on Able Player's own wrapper: for YouTube and Vimeo it replaces the <video> element entirely.
+
+.dialog:has(.able-wrapper) {
+
+// Room Able Player's own UI takes up below the video (caption area, controls, status bar), so the video can shrink to keep everything inside the dialog.
+
+--dialog-ableplayer-chrome-block-size: 14rem;
+
+// Size to the player, as Dialog does for its own media. Dialog keys that on .dialog__media, which Able Player removes for YouTube and Vimeo.
+
+inline-size: fit-content;
+
+  // Able Player is taller than a 16:9 video, so don't clip it to one.
+
+  .dialog__asset {
+  background-color: transparent;
+  overflow: visible;
+  }
+
+  .able-wrapper {
+  inline-size: min(var(--dialog-media-inline-size), calc((var(--dialog-max-block-size) - var(--dialog-button-size) - var(--dialog-ableplayer-chrome-block-size)) * 16 / 9));
+  margin: 0;
+  max-inline-size: 100%;
+  }
+
+  .dialog__media {
+  block-size: auto;
+  inline-size: 100%;
+  }
+
+}

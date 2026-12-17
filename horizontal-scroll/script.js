@@ -40,11 +40,11 @@
     
     var hasInteractiveElements = scroll.querySelectorAll("a, button, video, [tabindex='0'], [data-href*='facebook/videos'], iframe[src*='vimeo.com'], iframe[src*='youtube.com']");
 
-    // See if interactive elements exist. If they do, remove aria-label, role, and tabindex.
+    // See if interactive elements exist. If they do, remove aria-label, aria-roledescription, role, and tabindex.
 
     if (hasInteractiveElements.length) {
 
-      ["aria-label", "role", "tabindex"].forEach(attr => scroll.removeAttribute(attr));
+      ["aria-label", "aria-roledescription", "role", "tabindex"].forEach(attr => scroll.removeAttribute(attr));
 
     }
 

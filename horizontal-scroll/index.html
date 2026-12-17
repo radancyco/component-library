@@ -10,6 +10,15 @@ attributes:
 
     desc: All scrollers <strong>must</strong> be given a unique accessible name, which relates to group of items within. The script will decide if this attribute is required based on the presence of interactive elements within component and it is used as a fallback to provide an accessible name if script fails. May be omitted for hardcoded scrollers where interactive elements will be known to always exist.
   
+  - name: aria-roledescription
+    html: .horizontal-scroll 
+    note: 
+
+      - String
+      - Recommended
+
+    desc: Use with a value of "carousel" to describe the region as a carousel to assistive technologies. The script will remove this attribute, along with <code>role</code>, when interactive elements are present within the component, since it is only valid alongside a role. May be omitted for hardcoded scrollers where interactive elements will be known to always exist.
+
   - name: role
     html: .horizontal-scroll 
     note: 
@@ -90,6 +99,9 @@ classes:
     desc: Used for each individual content heading. Ideally, you'll want each heading to contain your hyperlink, so that the purpose of each link can be better understood by assistive technologies. Recommended, but if custom HTML and CSS is desired you may create your own.
 
 changelog: 
+
+  - label: Feature
+    content: "December 17, 2026: Added <code>aria-roledescription=\"carousel\"</code> to <code>.horizontal-scroll</code> in all markup examples. Like <code>aria-label</code>, <code>role</code>, and <code>tabindex</code>, the script removes it when interactive elements are present. Bumped to 1.5.3."
 
   - label: Behavior
     content: "August 21, 2026: Added behavior to slide card into full view when focus is received. This prevents partially hidden card from not receiving full focus. Bumped to 1.5.2."
