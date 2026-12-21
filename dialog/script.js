@@ -183,6 +183,10 @@
         dialog.dialogDestroyed = true;
         dialogLastClosedAt = Date.now();
 
+        // Let an add-on (e.g. Able Player) tear down anything it set up, before the media below is paused and removed.
+
+        dialog.dialogTrigger?.dispatchEvent(new CustomEvent("dialog:close", { bubbles: true, detail: { dialog } }));
+
         // Pause HTML5 video and reset.
 
         dialog.querySelectorAll("video").forEach(video => {
@@ -1047,11 +1051,15 @@
 
       // Create and show dialog dynamically based on type.
 
-      const openDialog = (type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus } = {}) => {
+      const openDialog = (type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus, trigger } = {}) => {
 
         const triggerElement = document.activeElement;
 
         let dialog;
+
+        // Set when an add-on (e.g. Able Player) has taken over the player, via the "dialog:media" event below.
+
+        let addonMedia = false;
 
         // A "fetch" type's data-labelledby may reference an id not yet on the page; trust it as-is, aria-labelledby resolves once the fetch inserts the element.
 
@@ -1088,6 +1096,38 @@
           case "brightcove": {
 
             const descriptionMedia = getDescriptionMedia(description);
+
+            // Give an add-on (e.g. dialog/ableplayer.js) the chance to provide its own player. It answers by setting detail.media and calling
+            // preventDefault(), in which case Dialog's own player, transcript panel, and audio description button are left out, since the add-on's player
+            // provides its own. Captions and descriptions are passed already parsed, so URL-parameter shorthands work the same in either player.
+
+            const mediaEvent = new CustomEvent("dialog:media", {
+
+              bubbles: true,
+              cancelable: true,
+              detail: {
+                type,
+                src,
+                poster,
+                disableAutoplay,
+                disableAutoCaptions,
+                captions: caption ? parseCaptions(caption) : [],
+                descriptionTrack: description && !descriptionMedia ? parseDescription(description) : null,
+                descriptionMedia,
+                media: null
+              }
+
+            });
+
+            if (trigger && !trigger.dispatchEvent(mediaEvent) && mediaEvent.detail.media) {
+
+              addonMedia = true;
+
+              dialog = buildMediaDialog(mediaEvent.detail.media, { heading, label, labelledby, ariaDescription, classic, customClass });
+
+              break;
+
+            }
 
             const media = createMediaElement(type, src, { caption, description: descriptionMedia ? null : description, poster, disableAutoplay, disableAutoCaptions });
 
@@ -1243,7 +1283,13 @@
 
         }
 
-        if (type === "video" && !disableAutoplay) dialog.querySelector("video")?.play();
+        // Let an add-on finish setting up its player, now that the dialog is in the DOM and open.
+
+        dialog.dialogTrigger = trigger;
+
+        trigger?.dispatchEvent(new CustomEvent("dialog:open", { bubbles: true, detail: { dialog } }));
+
+        if (type === "video" && !disableAutoplay && !addonMedia) dialog.querySelector("video")?.play();
 
       };
 
@@ -1441,7 +1487,7 @@
 
           dynamicLabelReady.then(() => {
 
-            openDialog(type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus });
+            openDialog(type, src, { label, labelledby, ariaDescription, dynamicLabel, caption, description, heading, transcriptFragment, transcriptFetch, disableAutoplay, disableAutoCaptions, poster, customClass, classic, fullscreen, initialFocus, trigger });
 
           });
 

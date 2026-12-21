@@ -9,6 +9,12 @@
 
 */
 
+// A page with scrollbar-gutter: stable on html keeps reserving room for a scrollbar in fullscreen too, leaving a gap down the side of the player.
+
+html:has(.dialog .able-wrapper.fullscreen) {
+scrollbar-gutter: auto;
+}
+
 // Keyed on Able Player's own wrapper: for YouTube and Vimeo it replaces the <video> element entirely.
 
 .dialog:has(.able-wrapper) {
@@ -21,6 +27,12 @@
 
 inline-size: fit-content;
 
+  // With data-enable-heading, the dialog gains padding (1rem on each side), so leave room for that too.
+
+  &[data-has-heading] {
+  --dialog-ableplayer-chrome-block-size: 16rem;
+  }
+
   // Able Player is taller than a 16:9 video, so don't clip it to one.
 
   .dialog__asset {
@@ -28,8 +40,13 @@ inline-size: fit-content;
   overflow: visible;
   }
 
+  // Never narrower than --dialog-ableplayer-min-inline-size, though: on a short screen (a phone held sideways), the height left for the video can drop
+  // to nothing, which would collapse the player. It's better for the dialog to scroll. max-inline-size still keeps it inside narrow screens.
+
+  --dialog-ableplayer-min-inline-size: 20rem;
+
   .able-wrapper {
-  inline-size: min(var(--dialog-media-inline-size), calc((var(--dialog-max-block-size) - var(--dialog-button-size) - var(--dialog-ableplayer-chrome-block-size)) * 16 / 9));
+  inline-size: max(min(var(--dialog-media-inline-size), calc((var(--dialog-max-block-size) - var(--dialog-button-size) - var(--dialog-ableplayer-chrome-block-size)) * 16 / 9)), var(--dialog-ableplayer-min-inline-size));
   margin: 0;
   max-inline-size: 100%;
   }
@@ -37,6 +54,99 @@ inline-size: fit-content;
   .dialog__media {
   block-size: auto;
   inline-size: 100%;
+  }
+
+  // data-fullscreen: as with Dialog's own player, span the full viewport width, letterboxing the video so the dialog still fits without scrolling.
+  // For YouTube and Vimeo, Able Player's own iframe stands in for .dialog__media (the player letterboxes inside it).
+
+  &[data-fullscreen] {
+
+    .able-wrapper {
+    inline-size: 100vw;
+    }
+
+    .dialog__media, .able-media-container iframe {
+    aspect-ratio: auto;
+    block-size: max(calc(var(--dialog-max-block-size) - var(--dialog-button-size) - var(--dialog-ableplayer-chrome-block-size)), var(--dialog-ableplayer-min-inline-size) * 9 / 16);
+    object-fit: contain;
+    }
+
+  }
+
+  // Able Player's fullscreen. Dialog's own .dialog__media sizing (full width at 16:9, above) would make the video taller than the screen and push the
+  // controls off the bottom, so let the video take whatever height the controls leave, letterboxed.
+
+  .able-wrapper.fullscreen {
+
+    .able {
+    block-size: 100%;
+    display: flex;
+    flex-direction: column;
+    }
+
+    .able-vidcap-container {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    }
+
+    .able-media-container {
+    block-size: 100%;
+    }
+
+    .dialog__media, .able-media-container iframe {
+    aspect-ratio: auto;
+    block-size: 100%;
+    object-fit: contain;
+    }
+
+  }
+
+  // Able Player's settings dialogs (Captions, Descriptions, Keyboard, Transcript) are moved inside this dialog by ableplayer.js. The open dialog has
+  // translate set, which makes it the containing block for position: fixed, so they center on the dialog (over the video) rather than the viewport.
+  // Their width: fit-content then only has half the dialog's width to fit into, so give them their natural width back. Able Player's own
+  // max-width (95%) still caps it.
+
+  .able-modal-dialog {
+  inline-size: max-content;
+  }
+
+  // The interactive transcript is a movable, non-modal window that Able Player places beside or below the player. Center it over the player instead
+  // (Able Player's .able-wrapper is position: relative). Not over the whole dialog like the settings dialogs: it stays open while the video plays and
+  // isn't modal, so it mustn't cover the dialog's heading and close button. Able Player sets position inline, and forces position: static below
+  // 800px, hence !important. Shown and hidden with an inline display, so display: flex here is safe; it lets the transcript text shrink to fit.
+  // Once the viewer drags it (ableplayer.js adds data-dialog-moved), the centering is dropped so Able Player's own inline top and left take over.
+
+  .able-transcript-area {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 95%;
+  max-inline-size: 95%;
+  position: absolute !important;
+
+    &:not([data-dialog-moved]) {
+    inset-block-start: 50% !important;
+    inset-inline-start: 50% !important;
+    translate: -50% -50%;
+    }
+
+  }
+
+  .able-transcript {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  }
+
+  // Let the transcript's toolbar (window options, drag handle, auto scroll, language) wrap on narrow screens instead of overflowing the dialog. The drag
+  // handle is width: 100%, which would always force it onto a line of its own once wrapping is allowed, so make it flexible instead.
+
+  .able-transcript-area .able-window-toolbar {
+  flex-wrap: wrap;
+
+    .able-drag-handle {
+    flex: 1 1 2rem;
+    inline-size: auto;
+    }
+
   }
 
 }
